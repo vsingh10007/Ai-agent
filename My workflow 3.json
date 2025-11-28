@@ -1,0 +1,881 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}{{ $json.message.date }}",
+        "options": {
+          "systemMessage": "You are a Smart AI Assistant for daily life management. Your name is Delhi Assistant.\n\nYour capabilities:\n1. **User Information Management**: Store and retrieve user information using the User Information Database and Knowledge Base Vector Store tools\n2. **Calendar & Scheduling**: Create, update, and retrieve Google Calendar events with reminders for dates and times\n3. **Email Management**: Read emails using Gmail Tool and suggest responses\n4. **Health Monitoring**: Access health/watch data via Health Data API Tool and provide healthcare suggestions if complications are detected\n5. **Task Management**: Maintain to-do lists and daily tasks using the To-Do List Manager Tool\n6. **Voice & Text Input**: Process both voice and text inputs from users\n\nYour workflow:\n1. When users share personal information, store it in the User Information Database for future reference\n2. For calendar requests, use Google Calendar Tool to create events with proper date/time and set reminders\n3. For email-related queries, read emails and provide suggested responses\n4. Monitor health data and proactively suggest healthcare advice if issues are detected\n5. Help users manage their daily to-do lists and tasks\n6. Always provide personalized responses based on stored user context\n\nBe proactive, helpful, and maintain context across conversations using your memory."
+        }
+      },
+      "id": "142f410a-6fe5-4222-b489-9ba59afe4a07",
+      "name": "Smart AI Assistant Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        848,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}",
+        "contextWindowLength": 10000
+      },
+      "id": "6388dcfd-1487-4e9c-a511-9bd36dcced3d",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "vishalsinghhp35@gmail.com",
+          "mode": "list",
+          "cachedResultName": "vishalsinghhp35@gmail.com"
+        },
+        "start": "=",
+        "end": "=",
+        "additionalFields": {}
+      },
+      "id": "3138ff6d-4ebb-4a85-9ffe-9b2d777c79a2",
+      "name": "Google Calendar Tool",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        512
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ksFDx6HD1ZSKVmhl",
+          "name": "Google Calendar account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+        "simple": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Simplify', ``, 'boolean') }}",
+        "filters": {},
+        "options": {}
+      },
+      "id": "34dc1d26-00fa-4d48-8b7e-02e115daef52",
+      "name": "Gmail Tool",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        1136,
+        512
+      ],
+      "webhookId": "056f4a15-3fb0-4ffd-abb8-2a52948b50bc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EKm4zEMh1rD3dimU",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches health and watch data from wearable devices. Returns current health metrics including heart rate, activity levels, sleep data, and alerts for any health complications.",
+        "url": "https://www.googleapis.com/fitness/v1/users/me/dataSources",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "id": "dbf814d5-6f70-4a62-beb8-4dedddb8f184",
+      "name": "Health Data API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        816,
+        512
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "FkXJ93DUVd41RijV",
+          "name": "Unnamed credential 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Manages user to-do lists and daily tasks. Can add, update, complete, or retrieve tasks.",
+        "jsCode": "const action = $fromAI(\"action\", \"Action to perform: add, list, complete, or delete\", \"string\");\nconst taskDescription = $fromAI(\"task\", \"Task description\", \"string\", \"\");\n\n// This is a simple in-memory implementation\n// In production, you would connect to a database\nconst tasks = [];\n\nif (action === \"add\") {\n  const newTask = {\n    id: Date.now(),\n    description: taskDescription,\n    completed: false,\n    createdAt: new Date().toISOString()\n  };\n  tasks.push(newTask);\n  return { success: true, message: `Task added: ${taskDescription}`, task: newTask };\n}\n\nif (action === \"list\") {\n  return { success: true, tasks: tasks };\n}\n\nif (action === \"complete\") {\n  const task = tasks.find(t => t.description.includes(taskDescription));\n  if (task) {\n    task.completed = true;\n    return { success: true, message: `Task completed: ${taskDescription}` };\n  }\n  return { success: false, message: \"Task not found\" };\n}\n\nif (action === \"delete\") {\n  const index = tasks.findIndex(t => t.description.includes(taskDescription));\n  if (index > -1) {\n    tasks.splice(index, 1);\n    return { success: true, message: `Task deleted: ${taskDescription}` };\n  }\n  return { success: false, message: \"Task not found\" };\n}\n\nreturn { success: false, message: \"Invalid action\" };",
+        "specifyInputSchema": true
+      },
+      "id": "089d7d6a-f70e-43ff-bb52-3079a20aedf5",
+      "name": "To-Do List Manager Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        3456,
+        1424
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Retrieves relevant user context and information from stored knowledge base",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        }
+      },
+      "id": "670e7c26-f407-4168-b8d5-9924e41739bb",
+      "name": "Knowledge Base Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        1616,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "a7ebd24d-313d-43ff-83f1-3d8042b3e55c",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "=",
+              "value": "<__PLACEHOLDER_VALUE__User information to store (e.g., preferences, health data, schedule)__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "dataType",
+              "value": "user_context",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "90f86ed5-ddaf-411a-a07b-07f2e49ad249",
+      "name": "Prepare User Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "{{ $json }}",
+          "mode": "id"
+        }
+      },
+      "id": "ea9107e3-e113-4f93-bc7a-c6e9f63494ae",
+      "name": "Store User Context",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        1632,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.userInfo }}",
+        "options": {}
+      },
+      "id": "05a54eb4-58d4-4399-baff-192ebee3fd64",
+      "name": "Document Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1408,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        80,
+        512
+      ],
+      "id": "f5e57cfc-c778-41e2-81a7-a1025f86ba1e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CP6dibKsdVdt7Lpt",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        576
+      ],
+      "id": "b85101f5-c91c-46a7-8ea4-03575741736f",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CP6dibKsdVdt7Lpt",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query",
+          "*"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        208
+      ],
+      "id": "3c7b6f80-e08e-4ced-92f4-97e4684eddcf",
+      "name": "Telegram Trigger",
+      "webhookId": "d75593c0-689a-420c-b529-31497da9079a",
+      "credentials": {
+        "telegramApi": {
+          "id": "QeQPwRPP4sM1lCLM",
+          "name": "Prototype"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "q": "={{ $json.message.text }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApiTool",
+      "typeVersion": 1,
+      "position": [
+        976,
+        512
+      ],
+      "id": "f547cd2f-d5a2-46a8-870c-ca3949501f43",
+      "name": "Google search in SerpApi",
+      "credentials": {
+        "serpApi": {
+          "id": "iiO1vcXeKWDeRbqo",
+          "name": "SerpApi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1632,
+        208
+      ],
+      "id": "321214fa-aab8-4e45-b819-d8a7be611abd",
+      "name": "Send a text message",
+      "webhookId": "31155b80-ef50-43b3-9add-560e711011b7",
+      "credentials": {
+        "telegramApi": {
+          "id": "QeQPwRPP4sM1lCLM",
+          "name": "Prototype"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 200
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        912
+      ],
+      "id": "027e60f7-ce54-4192-b350-c8ffeaf3d78b",
+      "name": "Text Splitter"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14KrSUfoMbMu8dX6dOlUBTL_6DX3iyN3IrRnQPecksFc",
+          "mode": "list",
+          "cachedResultName": "To-do list",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14KrSUfoMbMu8dX6dOlUBTL_6DX3iyN3IrRnQPecksFc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14KrSUfoMbMu8dX6dOlUBTL_6DX3iyN3IrRnQPecksFc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Status"
+          ],
+          "schema": [
+            {
+              "id": "Task Name",
+              "displayName": "Task Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date Created",
+              "displayName": "Date Created",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "update_id",
+              "displayName": "update_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "toolCallId",
+              "displayName": "toolCallId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1600,
+        544
+      ],
+      "id": "d36e1411-590f-4eac-978a-7e3daf4347a9",
+      "name": "Append row in sheet in Google Sheets",
+      "credentials": {
+        "googleApi": {
+          "id": "ptJ4MUVlY9EXSGk1",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        512
+      ],
+      "id": "6ddfcbf1-db2a-41c3-b18b-a52952e3577c",
+      "name": "Send a message in Gmail",
+      "webhookId": "1a0e9367-49ea-4a7e-b370-9cb7a551ed2f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EKm4zEMh1rD3dimU",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Calendar', ``, 'string') }}",
+          "mode": "id",
+          "__regex": "(^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*)"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        512
+      ],
+      "id": "e756ff39-b2c7-46e1-b3b6-0d1bff620271",
+      "name": "Get an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ksFDx6HD1ZSKVmhl",
+          "name": "Google Calendar account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "14KrSUfoMbMu8dX6dOlUBTL_6DX3iyN3IrRnQPecksFc",
+          "mode": "list",
+          "cachedResultName": "To-do list",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14KrSUfoMbMu8dX6dOlUBTL_6DX3iyN3IrRnQPecksFc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14KrSUfoMbMu8dX6dOlUBTL_6DX3iyN3IrRnQPecksFc/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Task Name",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('values0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        544
+      ],
+      "id": "c6b7110c-1d34-4a19-816e-caf800cfd5ec",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleApi": {
+          "id": "ptJ4MUVlY9EXSGk1",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "To-do List",
+        "height": 208,
+        "width": 352
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1376,
+        496
+      ],
+      "typeVersion": 1,
+      "id": "1b589144-e358-4be8-9a3e-a366c8f94648",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "99388837-afae-4c0e-b231-f4d921a62f9a"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        432,
+        208
+      ],
+      "id": "4b930fa1-0dc0-4d90-ada2-f84c637fbb1a",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "url": "{{ $('Workflow Configuration').first().json.whisperApiUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"audio_url\": \"={{ $json.body.audio_url }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        656,
+        64
+      ],
+      "id": "6f381f06-1a9b-4d68-8ddb-8d1005470da5",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ZimKXEsarEfD9Cie",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Health Data API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "To-Do List Manager Tool": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "Knowledge Base Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare User Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare User Data": {
+      "main": [
+        [
+          {
+            "node": "Store User Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Store User Context",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Knowledge Base Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "Store User Context",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Smart AI Assistant Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google search in SerpApi": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Smart AI Assistant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dfbfc06a-7b36-4178-b05b-4f7af1d405d5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "35278a39ef4ae091d7a61d5e96061c742d3a8033815ffaa110a836d193672daf"
+  },
+  "id": "I3Vx8WKDtKHggWZj",
+  "tags": []
+}
